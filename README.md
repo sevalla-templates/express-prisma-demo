@@ -25,6 +25,8 @@ This is a simple Express.js application that demonstrates how to use [Prisma ORM
 
 Prisma ORM 8 has no `prisma generate` step and no query engine, so the project has no `build` script. Node.js 24 runs the TypeScript client in `src/prisma/db.ts` directly.
 
+This example uses a Prisma ORM 8 release candidate. `package.json` pins the exact versions of `prisma` and the `@prisma/orm-*` packages, because release candidates can change between versions.
+
 ## Project Structure
 
 ```
@@ -111,7 +113,7 @@ Commit the files in `src/prisma/` and the whole `migrations/` folder with the co
 1. **Create the application**
    - In the sidebar, click **Applications**, then **Create** > **Application**
    - Choose your repository and branch, or click **Public repository** and enter this repository's URL
-   - If your repository isn't listed, connect your Git provider on the **Git connections** page first
+   - If your repository isn't listed, connect your Git provider on the **Git connections** page first. Only company owners and admins can open it.
    - Choose a **Data center** and keep the **Size** at **H1**
    - Click **Create application** (it isn't deployed yet)
 
@@ -143,6 +145,8 @@ Commit the files in `src/prisma/` and the whole `migrations/` folder with the co
 
 The job runs before each deployment. It applies the migrations in `migrations/` that the database doesn't have yet. If it fails, the deployment fails and the previous version keeps serving traffic.
 
+On every run, the job also prints a notice about Prisma CLI telemetry and the line `Prisma agent skills are out of date`. The **Logs** tab shows this output as `ERROR`. This is normal and the job still succeeds.
+
 ### Environment Variables
 
 | Variable | Required | Value |
@@ -151,13 +155,17 @@ The job runs before each deployment. It applies the migrations in `migrations/` 
 
 ### Upgrading a deployment of the Prisma ORM 6 version
 
-A database that the earlier version of this template created already has the `User` and `Post` tables, so the `Migrate` job stops with `relation "User_email_key" already exists` and changes nothing. Before the first deployment of this version, turn on the database's [external connection](https://docs.sevalla.com/databases/connect) and run this once from your computer, in a checkout of this version:
+**Do not redeploy an app that you made from the earlier version until you finish these steps.** A redeploy of such an app builds the new code with no `Migrate` job, and every request fails.
+
+A database that the earlier version of this template created already has the `User` and `Post` tables, so the `Migrate` job stops with `relation "User_email_key" already exists` and changes nothing. Before the first deployment of this version, create the `Migrate` job from step 4 above, turn on the database's [external connection](https://docs.sevalla.com/databases/connect#enable-the-external-connection) and run this once from your computer, in a checkout of this version:
 
 ```bash
 DATABASE_URL="<external connection URL>" npx prisma db update --no-advance-ref
 ```
 
 It keeps your data, adds an index on `Post.authorId`, and records the contract in the database. After that, the `Migrate` job reports no operations.
+
+When the command finishes, turn off the external connection, or add your IP address under **IP restrictions**. Without an IP allowlist, the external connection accepts every IP address.
 
 ## API Endpoints
 
